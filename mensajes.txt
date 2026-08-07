@@ -1,5 +1,0 @@
- 
-Guille|15:00|Hola!
-Guille|15:02|hello
-John|15:19|Buenas!
-Guille|15:19|Todo bien!
