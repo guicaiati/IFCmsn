@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>IFCMensajes</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<style>html,body{height:100%;margin:0;padding:0;background-color:#f9f9f9;font-family:Arial,sans-serif}.text-primary{color:#003d9b}.text-secondary{color:#5e5e5e}.text-on-surface{color:#1a1c1c}.text-headline{color:#0052cc;font-size:18px;font-weight:700}.text-icon{color:#646464;font-size:24px;text-decoration:none}.mb-1{margin-bottom:4px}.mb-2{margin-bottom:8px}.mt-1{margin-top:4px}.text-right{text-align:right}.font-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}.font-body{font-size:16px}.font-time{font-size:11px}.legacy-layout{display:table;width:100%;height:100%;border-collapse:collapse}.header-row{display:table-row;height:44px}.header-cell{display:table-cell;background-color:#fff;border-bottom:1px solid #c3c6d6;vertical-align:middle;padding:0 10px}.body-row{display:table-row;height:auto}.body-cell{display:table-cell;vertical-align:top;padding:12px;background-color:#f9f9f9}.footer-row{display:table-row;height:56px}.footer-cell{display:table-cell;background-color:#fff;border-top:1px solid #c3c6d6;vertical-align:middle;padding:8px 10px;position:sticky;bottom:0}.msg-container{width:100%;clear:both;margin-bottom:12px}.bubble-sent{float:right;background-color:#e1f5fe;border:1px solid #b3e5fc;max-width:85%;padding:8px 12px;border-radius:4px}.bubble-received{float:left;background-color:#fff;border:1px solid #ccc;max-width:85%;padding:8px 12px;border-radius:4px}.clearfix::after{content:"";clear:both;display:table}.input-group{width:100%;display:table}.input-cell{display:table-cell;width:100%;padding-right:8px}.btn-cell{display:table-cell;width:1%;white-space:nowrap}.input-field{width:100%;padding:8px 10px;border:1px solid #ccc;background-color:#fff;-webkit-appearance:none;box-sizing:border-box;height:44px;font-size:16px}.send-btn{background-color:#0052cc;color:#fff;border:none;padding:0 16px;height:44px;font-weight:700;-webkit-appearance:none;font-size:16px;cursor:pointer}.send-btn:active{background-color:#003d99}.send-btn:disabled{background-color:#999}.dark,.dark .body-cell{background-color:#121212}.dark .header-cell,.dark .footer-cell{background-color:#1e1e1e;border-color:#333}.dark .bubble-received{background-color:#2c2c2c;border-color:#444}.dark .bubble-sent{background-color:#004a77;border-color:#005b8f}.dark .text-on-surface{color:#e0e0e0}.dark .text-secondary,.dark .font-time{color:#aaa}.dark .text-primary,.dark .text-headline{color:#90caf9}.dark .input-field{background-color:#2c2c2c;color:#e0e0e0;border-color:#444}</style>
+</head>
+<body>
+<div class="legacy-layout">
+    <!-- TopAppBar -->
+    <div class="header-row">
+        <div class="header-cell" style="position: relative;">
+            <div class="text-headline" style="text-align: center; line-height: 44px;">
+                IFCMensajes
+            </div>
+            <button onclick="document.body.className=document.body.className==='dark'?'':'dark'" style="position: absolute; right: 10px; top: 7px; background: none; border: none; font-size: 24px; cursor: pointer; color: #888; padding: 0;">
+                &#9681;
+            </button>
+        </div>
+    </div>
+    
+    <!-- Chat Canvas -->
+    <div class="body-row">
+        <div class="body-cell" id="chat-container">
+            Cargando...
+        </div>
+    </div>
+    
+    <!-- Bottom Input Area -->
+    <div class="footer-row">
+        <div class="footer-cell">
+            <div class="mb-2">
+                <input class="input-field" id="username" placeholder="Tu nombre" type="text" value="Usuario">
+            </div>
+            <div class="input-group">
+                <div class="input-cell">
+                    <input class="input-field" id="mensaje" placeholder="Mensaje..." type="text">
+                </div>
+                <div class="btn-cell">
+                    <button class="send-btn font-body" id="btn-enviar" onclick="enviar()">
+                        &#10148;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var autoScrollActivo = true;
+
+    window.addEventListener('scroll', function() {
+        var distanceToBottom = document.body.scrollHeight - (window.innerHeight + window.scrollY);
+        autoScrollActivo = distanceToBottom < 50; 
+    });
+
+    function cargar() {
+        var ajax = new XMLHttpRequest();
+        ajax.onreadystatechange = function() {
+            if(ajax.readyState == 4 && ajax.status == 200) {
+                var lines = ajax.responseText.split("\n");
+                var html = "";
+                var miUsuario = document.getElementById("username").value.trim() || "Usuario";
+                
+                for(var i=0; i<lines.length; i++) {
+                    if(lines[i].replace(/^\s+|\s+$/g, '') === "") continue;
+                    var parts = lines[i].split("|");
+                    if(parts.length >= 3) {
+                        var u = parts[0];
+                        var t = parts[1];
+                        var m = parts[2];
+                        
+                        var isMe = (u === miUsuario);
+                        var type = isMe ? "bubble-sent" : "bubble-received";
+                        var colorUser = isMe ? "text-primary" : "text-secondary";
+                        
+                        html += '<div class="msg-container clearfix">' +
+                                '<div class="' + type + '">' +
+                                '<div class="font-label ' + colorUser + ' mb-1">' + u + ' <span class="font-time text-secondary" style="font-weight: normal; text-transform: none; margin-left: 5px;">' + t + '</span></div>' +
+                                '<div class="font-body text-on-surface">' + m + '</div>' +
+                                '</div></div>';
+                    }
+                }
+                
+                if (html === "") {
+                    html = "Sin mensajes";
+                }
+                
+                document.getElementById("chat-container").innerHTML = html;
+                
+                if (autoScrollActivo) {
+                    window.scrollTo(0, document.body.scrollHeight);
+                }
+            }
+        };
+        ajax.open("GET", "api/mensajes.php?x=" + new Date().getTime(), true);
+        ajax.send();
+    }
+
+    function enviar() {
+        var usuario = document.getElementById("username").value.trim() || "Usuario";
+        var texto = document.getElementById("mensaje").value.trim();
+
+        if (texto === "") {
+            return;
+        }
+
+        var btn = document.getElementById("btn-enviar");
+        btn.disabled = true;
+
+        var ajax = new XMLHttpRequest();
+        ajax.onreadystatechange = function() {
+            if (ajax.readyState == 4) {
+                btn.disabled = false;
+                if (ajax.status == 200) {
+                    document.getElementById("mensaje").value = "";
+                    autoScrollActivo = true;
+                    cargar();
+                }
+            }
+        };
+        
+        ajax.open("POST", "api/enviar.php", true);
+        ajax.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+        ajax.send("usuario=" + encodeURIComponent(usuario) + "&mensaje=" + encodeURIComponent(texto));
+    }
+
+    setInterval(cargar, 5000);
+    cargar();
+</script>
+</body>
+</html>
