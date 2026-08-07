@@ -1,81 +1,117 @@
-# IFCMensajes – Chat ultra‑liviano (modo offline)
+# IFCMensajes – Chat con Firebase (GitHub Pages ready)
 
 ## Descripción
-Aplicación web de chat diseñada para funcionar en dispositivos **Android 4.4 y versiones anteriores**, sin ningún servidor ni conexión a internet. Los mensajes se guardan localmente en el navegador mediante **`localStorage`**.
+Aplicación web de chat ultra‑liviana, compatible con **Android 4.4 y versiones anteriores**.  
+Los mensajes viajan a través de **Firebase Realtime Database** usando `XMLHttpRequest` puro, sin ningún SDK ni librería externa.
 
-- Sin dependencias externas (ni PHP, ni Tailwind, ni Google Fonts).
-- CSS plano y minificado (~2 KB).
-- Modo claro/oscuro con un solo botón (◐).
-- Compatible con Android 2.2 + (cualquier navegador que implemente Web Storage API).
+- ✅ Funciona en **GitHub Pages** (100 % estático)
+- ✅ Compatible con Android 4.4 / Chrome 30+ / Firefox 3.5+ / IE8+
+- ✅ Sin PHP ni servidor propio
+- ✅ Chat **multiusuario real** (todos ven los mensajes en tiempo real, cada 5 segundos)
+- ✅ Modo claro/oscuro
+- ✅ Peso total: < 6 KB
 
 ---
 
 ## Requisitos
-- Navegador con soporte de **`localStorage`** (disponible en Android 2.2+ / iOS 4.3+ / Chrome 4+ / Firefox 3.5+ / IE8+).
-- No se necesita servidor, PHP ni conexión a internet.
+- Una cuenta de Google para crear el proyecto Firebase (gratuita).
+- Un repositorio en GitHub para publicar en GitHub Pages.
 
 ---
 
-## Instalación
-Simplemente abre el archivo `index.html` en tu dispositivo:
+## Paso 1 – Crear el proyecto Firebase
 
-```bash
-# Opción A: desde un servidor local (para pruebas)
-python3 -m http.server 8000
-# → abrir http://localhost:8000
+1. Ir a [https://console.firebase.google.com](https://console.firebase.google.com).
+2. Hacer clic en **"Agregar proyecto"** → darle un nombre (ej: `ifc-mensajes`) → continuar.
+3. En el panel izquierdo ir a **Build → Realtime Database**.
+4. Hacer clic en **"Crear base de datos"**.
+5. Elegir **modo de prueba** (permite lectura y escritura sin autenticación por 30 días).
+6. Copiar la **URL de la base de datos**, que tiene este formato:
+   ```
+   https://ifc-mensajes-default-rtdb.firebaseio.com
+   ```
 
-# Opción B: directamente en el dispositivo
-# Copia la carpeta al teléfono y abre index.html con el navegador.
+> ⚠️ **Modo de prueba** permite acceso público. Para producción, configurar las reglas de Firebase para requerir autenticación.
+
+---
+
+## Paso 2 – Configurar el proyecto
+
+Abrí `index.html` y buscá esta línea (arriba en el bloque `<script>`):
+
+```js
+var FIREBASE_URL = "https://TU-PROYECTO-ID-default-rtdb.firebaseio.com";
 ```
 
-En **GitHub Pages** (o cualquier hosting estático): sube la carpeta y abre la URL. No necesita PHP.
+Reemplazá con tu URL real:
+
+```js
+var FIREBASE_URL = "https://ifc-mensajes-default-rtdb.firebaseio.com";
+```
 
 ---
 
-## Estructura de carpetas
+## Paso 3 – Publicar en GitHub Pages
+
+```bash
+# 1️⃣ Crear repositorio en GitHub y conectarlo
+git remote add origin https://github.com/TU-USUARIO/ifc-mensajes.git
+
+# 2️⃣ Subir la rama firebase
+git push -u origin firebase
+
+# 3️⃣ En GitHub → Settings → Pages → Branch: firebase → /root → Save
+
+# 4️⃣ Acceder a:
+https://TU-USUARIO.github.io/ifc-mensajes/
+```
+
+---
+
+## Estructura de archivos
 
 ```
 /
-├─ api/                 # (rama PHP) Backend PHP – NO se usa en esta rama
-├─ assets/              # (opcional) imágenes o íconos futuros
-├─ .git/                # Control de versiones
-├─ .gitignore
-├─ index.html           # UI + lógica cliente (localStorage)
-├─ manifest.json        # PWA manifest (instalable en pantalla de inicio)
+├─ index.html       ← UI + lógica (XMLHttpRequest → Firebase REST API)
+├─ manifest.json    ← PWA (instalable en pantalla de inicio)
 └─ README.md
 ```
 
-> **Ramas del proyecto:**
-> - `structure` → versión con backend PHP (`api/enviar.php`, `api/mensajes.php`).
-> - `localStorage` → esta rama, versión 100 % offline con `localStorage`.
+---
+
+## Cómo funciona el chat
+
+```
+📱 Teléfono A                ☁️ Firebase (gratis)           📱 Teléfono B
+┌─────────────┐  POST JSON  ┌──────────────────────┐  GET JSON  ┌─────────────┐
+│ index.html  │ ──────────► │  Realtime Database   │ ◄───────── │ index.html  │
+│  (GitHub    │             │  /mensajes.json      │            │  (GitHub    │
+│   Pages)    │ ◄────────── │                      │ ──────────►│   Pages)    │
+└─────────────┘  respuesta  └──────────────────────┘  mensajes  └─────────────┘
+                    Polling cada 5 segundos (XMLHttpRequest)
+```
 
 ---
 
-## Uso
+## Ramas del proyecto
 
-1. Introduce tu nombre en el campo **"Tu nombre"**.
-2. Escribe un mensaje y pulsa ► (o presiona **Enter**).
-3. Los mensajes quedan guardados en el navegador aunque refresques la página.
-4. El botón **◐** (arriba a la derecha) cambia entre modo claro y oscuro.
-
----
-
-## Limitaciones de `localStorage`
-
-| Limitación | Detalle |
-|------------|---------|
-| **Solo local** | Los mensajes solo existen en el dispositivo donde se escriben. Otros usuarios no los ven. |
-| **Capacidad** | ~5 MB en navegadores modernos. En Android antiguo puede ser ≤ 2 MB. El chat limita el historial a los últimos **200 mensajes** para no superar el límite. |
-| **Borrado** | Si el usuario limpia la caché del navegador, los mensajes se pierden. |
-| **Sin sincronización** | No hay transmisión entre dispositivos. Si necesitas chat multiusuario real, usa la rama `structure` con PHP. |
+| Rama | Descripción |
+|------|-------------|
+| `structure` | Versión con backend PHP (`api/enviar.php`). Necesita servidor. |
+| `localStorage` | Versión offline local. Sin comunicación entre dispositivos. |
+| `firebase` ← **esta** | Versión con Firebase. Multiusuario real, GitHub Pages ready. |
 
 ---
 
-## Personalización
+## Límites gratuitos de Firebase
 
-- **Colores:** Edita las clases `.text-primary`, `.bubble-sent`, `.bubble-received` dentro del bloque `<style>` de `index.html`.
-- **Modo oscuro:** Modifica los valores dentro del selector `.dark …`.
-- **Límite de mensajes:** Cambia el valor `200` en la función `guardarMensaje()` dentro del `<script>`.
+| Recurso | Límite gratuito |
+|---------|----------------|
+| Almacenamiento | 1 GB |
+| Transferencia | 10 GB / mes |
+| Conexiones simultáneas | 100 |
+
+Más que suficiente para un chat interno de equipo pequeño.
 
 ---
 

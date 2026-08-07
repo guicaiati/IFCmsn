@@ -22,7 +22,7 @@
 
     <!-- Chat Canvas -->
     <div class="body-row">
-        <div class="body-cell" id="chat-container">Sin mensajes</div>
+        <div class="body-cell" id="chat-container">Conectando...</div>
     </div>
 
     <!-- Bottom Input Area -->
@@ -44,56 +44,81 @@
 
 </div>
 <script>
+// ─── CONFIGURACIÓN ──────────────────────────────────────────────────────────
+// Reemplazá esta URL con la de tu proyecto Firebase.
+// Formato: https://TU-PROYECTO-ID-default-rtdb.firebaseio.com
+var FIREBASE_URL = "https://TU-PROYECTO-ID-default-rtdb.firebaseio.com";
+
+// ─── ESTADO ─────────────────────────────────────────────────────────────────
 var autoScrollActivo = true;
+var ultimoTimestamp   = 0; // Para no redibujar si no hubo cambios
 
 window.addEventListener('scroll', function() {
     var dist = document.body.scrollHeight - (window.innerHeight + window.scrollY);
     autoScrollActivo = dist < 50;
 });
 
-function leerHistorial() {
-    try {
-        return JSON.parse(localStorage.getItem('chat_historial') || '[]');
-    } catch(e) {
-        return [];
-    }
-}
-
-function guardarMensaje(usuario, hora, texto) {
-    var historial = leerHistorial();
-    historial.push({u: usuario, t: hora, m: texto});
-    // Limita el historial a los últimos 200 mensajes para no saturar localStorage
-    if (historial.length > 200) historial = historial.slice(historial.length - 200);
-    localStorage.setItem('chat_historial', JSON.stringify(historial));
-}
-
+// ─── CARGAR mensajes desde Firebase ─────────────────────────────────────────
 function cargar() {
-    var historial = leerHistorial();
-    var html = '';
-    var miUsuario = document.getElementById('username').value.trim() || 'Usuario';
+    // Pide los últimos 50 mensajes ordenados por timestamp
+    var url = FIREBASE_URL + "/mensajes.json?orderBy=\"timestamp\"&limitToLast=50";
+    var ajax = new XMLHttpRequest();
+    ajax.onreadystatechange = function() {
+        if (ajax.readyState !== 4) return;
+        if (ajax.status !== 200) {
+            document.getElementById('chat-container').innerHTML = 'Error de conexión.';
+            return;
+        }
 
-    for (var i = 0; i < historial.length; i++) {
-        var r = historial[i];
-        var isMe = (r.u === miUsuario);
-        var type = isMe ? 'bubble-sent' : 'bubble-received';
-        var colorUser = isMe ? 'text-primary' : 'text-secondary';
+        var data;
+        try { data = JSON.parse(ajax.responseText); } catch(e) { return; }
 
-        html += '<div class="msg-container clearfix">' +
-                '<div class="' + type + '">' +
-                '<div class="font-label ' + colorUser + ' mb-1">' +
-                r.u + ' <span class="font-time text-secondary" style="font-weight:normal;text-transform:none;margin-left:5px;">' + r.t + '</span>' +
-                '</div>' +
-                '<div class="font-body text-on-surface">' + r.m + '</div>' +
-                '</div></div>';
-    }
+        if (!data) {
+            document.getElementById('chat-container').innerHTML = 'Sin mensajes';
+            return;
+        }
 
-    document.getElementById('chat-container').innerHTML = html || 'Sin mensajes';
+        // Firebase devuelve un objeto {key: {usuario, hora, texto, timestamp}}
+        // Convertimos a array y ordenamos por timestamp
+        var lista = [];
+        for (var key in data) {
+            if (data.hasOwnProperty(key)) {
+                lista.push(data[key]);
+            }
+        }
+        lista.sort(function(a, b) { return a.timestamp - b.timestamp; });
 
-    if (autoScrollActivo) {
-        window.scrollTo(0, document.body.scrollHeight);
-    }
+        // No redibujar si no hay mensajes nuevos
+        var ultimo = lista.length > 0 ? lista[lista.length - 1].timestamp : 0;
+        if (ultimo === ultimoTimestamp) return;
+        ultimoTimestamp = ultimo;
+
+        var miUsuario = document.getElementById('username').value.trim() || 'Usuario';
+        var html = '';
+
+        for (var i = 0; i < lista.length; i++) {
+            var r = lista[i];
+            var isMe = (r.usuario === miUsuario);
+            var type = isMe ? 'bubble-sent' : 'bubble-received';
+            var colorUser = isMe ? 'text-primary' : 'text-secondary';
+
+            html += '<div class="msg-container clearfix">' +
+                    '<div class="' + type + '">' +
+                    '<div class="font-label ' + colorUser + ' mb-1">' +
+                    r.usuario + ' <span class="font-time text-secondary" style="font-weight:normal;text-transform:none;margin-left:5px;">' + r.hora + '</span>' +
+                    '</div>' +
+                    '<div class="font-body text-on-surface">' + r.texto + '</div>' +
+                    '</div></div>';
+        }
+
+        document.getElementById('chat-container').innerHTML = html || 'Sin mensajes';
+        if (autoScrollActivo) window.scrollTo(0, document.body.scrollHeight);
+    };
+    ajax.open('GET', url, true);
+    ajax.send();
 }
 
+// ─── ENVIAR mensaje a Firebase ───────────────────────────────────────────────
 function enviar() {
     var usuario = document.getElementById('username').value.trim() || 'Usuario';
     var texto   = document.getElementById('mensaje').value.trim();
@@ -105,18 +130,36 @@ function enviar() {
     var now   = new Date();
     var horas = now.getHours() < 10 ? '0' + now.getHours() : '' + now.getHours();
     var mins  = now.getMinutes() < 10 ? '0' + now.getMinutes() : '' + now.getMinutes();
-    var hora  = horas + ':' + mins;
 
-    guardarMensaje(usuario, hora, texto);
+    var payload = JSON.stringify({
+        usuario:   usuario,
+        hora:      horas + ':' + mins,
+        texto:     texto,
+        timestamp: now.getTime()  // número para poder ordenar
+    });
 
-    document.getElementById('mensaje').value = '';
-    btn.disabled = false;
-    autoScrollActivo = true;
-    cargar();
+    var ajax = new XMLHttpRequest();
+    ajax.onreadystatechange = function() {
+        if (ajax.readyState !== 4) return;
+        btn.disabled = false;
+        if (ajax.status === 200) {
+            document.getElementById('mensaje').value = '';
+            autoScrollActivo = true;
+            ultimoTimestamp = 0; // fuerza redibujado
+            cargar();
+        } else {
+            alert('Error al enviar. Verificá tu conexión.');
+        }
+    };
+    // POST a Firebase crea un nodo con clave única automática
+    ajax.open('POST', FIREBASE_URL + '/mensajes.json', true);
+    ajax.setRequestHeader('Content-Type', 'application/json');
+    ajax.send(payload);
 }
 
-// Carga inicial
+// ─── ARRANQUE ────────────────────────────────────────────────────────────────
 cargar();
+setInterval(cargar, 5000); // refresca cada 5 segundos
 </script>
 </body>
 </html>
