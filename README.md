@@ -115,5 +115,21 @@ Más que suficiente para un chat interno de equipo pequeño.
 
 ---
 
+## ¿Y si el navegador del celular no funciona? → Convertir en APK
+
+Si el navegador nativo de Android 4.x está desactualizado o roto, la solución es usar **MIT App Inventor** para empaquetar el chat como APK nativo. El WebView que incluye no depende del navegador del sistema.
+
+### MIT App Inventor (gratis, sin instalar nada, Android 4.x)
+
+1. Entrar a [appinventor.mit.edu](http://appinventor.mit.edu).
+2. Crear un nuevo proyecto.
+3. Arrastrar el componente **WebViewer** al diseño.
+4. En propiedades, poner la URL de tu GitHub Pages como `HomeUrl`.
+5. Exportar → **Build APK** → descargar e instalar en el celular.
+
+No necesitás instalar nada en tu PC. El APK soporta Android 4.x y el proceso completo lleva menos de 10 minutos.
+
+---
+
 ## Licencia
 Código bajo licencia **MIT** – libre para uso, modificación y distribución.
