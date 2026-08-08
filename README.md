@@ -37,7 +37,7 @@ Los mensajes viajan a través de **Firebase Realtime Database** usando `XMLHttpR
 
 ## Paso 2 – Configurar el proyecto
 
-Abrí `index.html` y buscá esta línea (arriba en el bloque `<script>`):
+Abrí `js/config.js` y buscá esta línea:
 
 ```js
 var FIREBASE_URL = "https://TU-PROYECTO-ID-default-rtdb.firebaseio.com";
@@ -72,9 +72,17 @@ https://TU-USUARIO.github.io/ifc-mensajes/
 
 ```
 /
-├─ index.html       ← UI + lógica (XMLHttpRequest → Firebase REST API)
-├─ manifest.json    ← PWA (instalable en pantalla de inicio)
-└─ README.md
+├─ index.html          ← Estructura HTML (sin CSS ni JS inline)
+├─ manifest.json       ← PWA (instalable en pantalla de inicio)
+├─ avatar.png          ← Ícono de avatar
+├─ README.md
+├─ css/
+│   └─ styles.css      ← Todos los estilos de la interfaz
+└─ js/
+    ├─ config.js       ← ⚙️ Configuración: URL de Firebase y avatar
+    ├─ chat.js         ← Lógica de sala y estado de la UI
+    ├─ firebase.js     ← Comunicación con Firebase (cargar/enviar)
+    └─ main.js         ← Arranque y polling automático
 ```
 
 ---
@@ -133,3 +141,7 @@ No necesitás instalar nada en tu PC. El APK soporta Android 4.x y el proceso co
 
 ## Licencia
 Código bajo licencia **MIT** – libre para uso, modificación y distribución.
+
+https://console.firebase.google.com/project/ifcmsn/database/ifcmsn-default-rtdb/data
+
+http://localhost:8000/
